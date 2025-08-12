@@ -14,12 +14,15 @@ const router = Router();
  * Handles authentication and CORS issues
  */
 router.post('/', async (req, res) => {
-  const { baseUrl, username, password, endpoint, method = 'GET', body } = req.body;
+  // Support both naming conventions
+  const baseUrl = req.body.baseUrl || req.body.baseURL;
+  const endpoint = req.body.endpoint || req.body.path;
+  const { username, password, method = 'GET', body, headers = {} } = req.body;
   
   if (!baseUrl || !username || !password || !endpoint) {
     return res.status(400).json({ 
       error: 'Missing required parameters',
-      required: ['baseUrl', 'username', 'password', 'endpoint']
+      required: ['baseUrl/baseURL', 'username', 'password', 'endpoint/path']
     });
   }
 
@@ -61,7 +64,12 @@ router.post('/', async (req, res) => {
       status: response.status 
     });
     
-    res.json(response.data);
+    // Return in JamfProxyResponse format
+    res.json({
+      data: response.data,
+      status: response.status,
+      headers: response.headers
+    });
   } catch (error) {
     logger.error(LogScope.JAMF, 'Proxy request failed', { 
       error: error.message,

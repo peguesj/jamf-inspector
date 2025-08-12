@@ -18,15 +18,8 @@ export interface LoadedConfigResult {
 
 export async function loadConfig(): Promise<LoadedConfigResult> {
   try {
-    // Determine protocol and host for backend API
-    const protocol = window.location.protocol;
-    let backendHost = window.location.hostname;
-    if (backendHost === 'localhost' || backendHost === '127.0.0.1') {
-      backendHost = window.location.host.split(':')[0] || backendHost;
-    }
-    // Use same host for proxied environments (no port needed for production)
-    const backendApiUrl = `${protocol}//${backendHost}/api/config`;
-    const res = await fetch(backendApiUrl);
+    // Use relative path - Vite will proxy to backend
+    const res = await fetch('/api/config');
     if (!res.ok) throw new Error('Failed to load config');
   const parsed = await res.json();
   const { config, configFileLocation, orchestrations, tokens } = parsed;

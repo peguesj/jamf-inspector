@@ -1,26 +1,36 @@
 import type { JamfUser } from '../../../types/models';
 import { JamfProxyRequest, JamfProxyResponse } from '../../../types/api';
-import { JamfAuthOptions } from './jamfAuth';
+import { getSavedJamfConfig } from './jamfConfig';
+
 /**
  * Fetch all Jamf Pro users via backend proxy
+ * Uses the saved Jamf connection from config
  * @returns {Promise<JamfUser[]>}
  * @see /docs/AUTHORITATIVE.md
  */
-export async function fetchUsers(auth: JamfAuthOptions): Promise<JamfUser[]> {
+export async function fetchUsers(): Promise<JamfUser[]> {
+  const config = await getSavedJamfConfig();
+  
   const payload: JamfProxyRequest = {
-    baseURL: auth.baseURL!,
+    baseURL: config.baseURL,
     path: '/JSSResource/users',
     method: 'GET',
     headers: {},
-    username: auth.username!,
-    password: auth.password!,
+    username: config.username,
+    password: config.password,
   };
+  
   const res = await fetch('/api/proxy', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   });
-  if (!res.ok) throw new Error('Failed to fetch users');
+  
+  if (!res.ok) {
+    const error = await res.text();
+    throw new Error(`Failed to fetch users: ${error}`);
+  }
+  
   const data: JamfProxyResponse = await res.json();
   return data.data?.users || [];
 }
