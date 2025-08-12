@@ -19,6 +19,8 @@ import fs from 'fs';
 import apiRoutes from './routes/api.mjs';
 import proxyRoutes from './routes/proxy.mjs';
 import healthRoutes from './routes/health.mjs';
+import schemaRoutes from './routes/schema.mjs';
+import dynamicRoutes from './routes/dynamic.mjs';
 
 // Import services
 import { logger, LogScope } from './services/logger.mjs';
@@ -139,6 +141,8 @@ app.post('/api/config/jamf', (req: Request, res: Response) => {
 // Mount modular routes
 app.use('/api', apiRoutes);
 app.use('/api/proxy', proxyRoutes);
+app.use('/api/schema', schemaRoutes);
+app.use('/api/dynamic', dynamicRoutes);
 app.use('/health', healthRoutes);
 
 // Jamf Pro test connection endpoint with comprehensive API discovery

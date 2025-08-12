@@ -12,6 +12,7 @@ import {
 } from '@heroicons/react/24/outline';
 import { Link, useLocation } from 'react-router-dom';
 import { useJamf } from '../context/JamfContext';
+import { DynamicNavigation } from './DynamicNavigation';
 
 /**
  * Navigation - Main sidebar navigation for Jamf Inspector dashboard
@@ -135,7 +136,7 @@ const Navigation: React.FC<NavigationProps> = ({ isCollapsed = false }) => {
       </div>
 
       {/* System Section */}
-      <div>
+      <div className="mb-6">
         {!isCollapsed && <h3 className="text-xs font-semibold text-blue-300 uppercase tracking-wider px-4 mb-2">System</h3>}
         <ul className="space-y-1">
           {systemItems.map((item) => (
@@ -153,6 +154,14 @@ const Navigation: React.FC<NavigationProps> = ({ isCollapsed = false }) => {
           ))}
         </ul>
       </div>
+
+      {/* Dynamic Resources Section */}
+      {!isCollapsed && connection.isConnected && (
+        <div className="mt-auto border-t border-blue-800 pt-4">
+          <h3 className="text-xs font-semibold text-blue-300 uppercase tracking-wider px-4 mb-2">Dynamic Resources</h3>
+          <DynamicNavigation />
+        </div>
+      )}
     </nav>
   );
 };

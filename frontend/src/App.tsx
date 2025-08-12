@@ -13,6 +13,7 @@ import SettingsLayout from './components/SettingsLayout.tsx';
 import ChatAssistant from './components/ChatAssistant.tsx';
 import SetupWizard from './components/SetupWizard.tsx';
 import LogPanel from './components/LogPanel.tsx';
+import { DynamicResourcePage } from './pages/DynamicResourcePage.tsx';
 import { Routes, Route } from 'react-router-dom';
 
 const App: React.FC = () => (
@@ -27,6 +28,7 @@ const App: React.FC = () => (
       <Route path="/approvals/*" element={<ApprovalsController />} />
       <Route path="/feedback/*" element={<FeedbackController />} />
       <Route path="/settings/*" element={<SettingsLayout />} />
+      <Route path="/dynamic/:apiType/:category" element={<DynamicResourcePage />} />
       <Route path="/onboarding" element={<SetupWizard />} />
       <Route path="/chat" element={<ChatAssistant />} />
       <Route path="/logs" element={<LogPanel />} />
