@@ -1,10 +1,11 @@
 import React from 'react';
-import { FiTerminal, FiAlertCircle } from 'react-icons/fi';
-import { useState } from 'react';
+import { FiTerminal } from 'react-icons/fi';
 import { SparklesIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
+import { PanelLeftOpen, PanelLeftClose } from 'lucide-react';
+import { useGlobalStatus } from '../context/GlobalStatusContext';
 
 /**
- * Header - Dashboard header with user info, server, version, status, reload, and AI assistant trigger
+ * Header - Dashboard header with user info, LLM status, reload, and AI assistant trigger
  * @see https://www.heroui.com/docs/components/navigation
  */
 
@@ -16,14 +17,12 @@ export type LLMStatus = 'online' | 'offline' | 'warning' | 'loading';
 
 export interface HeaderProps {
   user?: { name: string; email: string };
-  server?: string;
-  version?: string;
-  lastUpdated?: string;
   loading?: boolean;
-  error?: string;
   llmProvider?: LLMProvider;
   llmStatus?: LLMStatus;
   llmState?: string;
+  isNavigationCollapsed?: boolean;
+  onToggleNavigation?: () => void;
   onReload: () => void;
   onOpenAssistant: () => void;
 }
@@ -42,18 +41,16 @@ const getStatusColor = (status: LLMStatus) => {
 
 const Header: React.FC<HeaderProps> = ({
   user = { name: 'Unknown', email: '' },
-  server = 'Jamf Pro',
-  version = 'v?.?',
-  lastUpdated = '',
   loading = false,
-  error = '',
   llmProvider = 'None',
   llmStatus = 'offline',
   llmState = '',
+  isNavigationCollapsed = false,
+  onToggleNavigation,
   onReload,
   onOpenAssistant,
 }) => {
-  const [showFullError, setShowFullError] = useState(false);
+  const { setShowDebugLog, showDebugLog } = useGlobalStatus();
   return (
     <header
       className="bg-blue-900 text-white px-6 py-4 flex items-center justify-between shadow"
@@ -62,8 +59,6 @@ const Header: React.FC<HeaderProps> = ({
     >
       <div className="flex items-center gap-4">
         <h1 className="text-2xl font-bold tracking-tight" aria-label="Jamf Inspector Dashboard Title">Jamf Inspector</h1>
-        <span className="text-xs opacity-80" aria-label="Server Name">{server} <span className="ml-2">{version}</span></span>
-        <span className="text-xs opacity-60 ml-4" aria-label="Last Updated">Last updated: {lastUpdated || 'N/A'}</span>
         <button
           aria-label={loading ? 'Reloading data' : 'Reload data'}
           className="ml-2 p-1 rounded hover:bg-blue-800 focus:outline-none focus:ring"
@@ -74,25 +69,16 @@ const Header: React.FC<HeaderProps> = ({
           <ArrowPathIcon className={`w-5 h-5${loading ? ' animate-spin' : ''}`} />
         </button>
         {/* Show Logs button */}
-        <button type="button" className="flex items-center gap-2 px-2 py-1 bg-gray-100 rounded hover:bg-gray-200 text-xs opacity-70" onClick={() => {/* open logs modal/panel */}} aria-label="Show Logs">
-          <FiTerminal className="text-base opacity-80" /> Show Logs
+        <button 
+          type="button" 
+          className={`flex items-center gap-2 px-2 py-1 rounded text-xs transition-colors ${
+            showDebugLog ? 'bg-blue-700 text-white' : 'bg-blue-800 hover:bg-blue-700 text-white opacity-90'
+          }`} 
+          onClick={() => setShowDebugLog(!showDebugLog)} 
+          aria-label={showDebugLog ? "Hide Logs" : "Show Logs"}
+        >
+          <FiTerminal className="text-base" /> {showDebugLog ? 'Hide' : 'Show'} Logs
         </button>
-        {/* Error display/truncation */}
-        {error && (
-          <div className="relative">
-            <button type="button" className="flex items-center gap-1 text-red-600 px-2 py-1 rounded bg-red-50 text-xs opacity-70" onClick={() => setShowFullError(e => !e)} aria-label="Show Error Details">
-              <FiAlertCircle className="text-base opacity-80" />
-              {error.length > 40 ? `${error.slice(0, 40)}...` : error}
-            </button>
-            {showFullError && (
-              <div className="absolute right-0 mt-2 w-96 bg-white border rounded shadow-lg p-4 z-10">
-                <div className="font-bold text-red-600 mb-2">Error Details</div>
-                <div className="text-xs whitespace-pre-wrap">{error}</div>
-                <button type="button" className="mt-2 px-3 py-1 bg-gray-200 rounded" onClick={() => setShowFullError(false)}>Close</button>
-              </div>
-            )}
-          </div>
-        )}
         {/* LLM Provider Status */}
       <div className="flex items-center gap-2 ml-6">
         <motion.div
@@ -109,6 +95,20 @@ const Header: React.FC<HeaderProps> = ({
       </div>
       <div className="flex items-center gap-4">
         <span className="text-sm font-medium" aria-label="User Name">{user.name}</span>
+        {onToggleNavigation && (
+          <button
+            aria-label={isNavigationCollapsed ? "Expand navigation" : "Collapse navigation"}
+            className="p-1 rounded hover:bg-blue-800 focus:outline-none focus:ring"
+            onClick={onToggleNavigation}
+            type="button"
+          >
+            {isNavigationCollapsed ? (
+              <PanelLeftOpen className="w-5 h-5" />
+            ) : (
+              <PanelLeftClose className="w-5 h-5" />
+            )}
+          </button>
+        )}
         <button
           aria-label="Open AI Assistant"
           className="ml-2 p-1 rounded hover:bg-blue-800 focus:outline-none focus:ring"
