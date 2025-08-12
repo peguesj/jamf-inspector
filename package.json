@@ -2,41 +2,74 @@
   "name": "jamf-inspector",
   "version": "0.1.0",
   "description": "Jamf Pro ITIL/ITAM Dashboard - Strictly typed, functional, and documented.",
-  "main": "backend/index.mts",
+  "backend": "backend/index.mts",
   "type": "module",
-  "frontend": "frontend/src/main.tsx",
+  "main": "frontend/src/main.tsx",
   "scripts": {
-    "start": "ts-node backend/index.ts",
-    "build:backend": "npx tsc --project tsconfig.json",
-    "serve:backend:dev": "tsx backend/index.mts",
-    "dev": "vite --host"
+    "dev": "lsof -i :3001 -sTCP:LISTEN | grep LISTEN && kill $(lsof -t -i :3001) || true; concurrently \"npx tsx backend\" \"vite --host --mode development\" -names \"backend,frontend\" --prefix-colors \"blue,green\"",
+    "build:dev": "npx tsc --project tsconfig.json && cd frontend; npm i && vite build --mode development"
   },
   "vitest": {
-    "setupFiles": "./vitest.setup.ts",
+    "setupFiles": "./frontend/vitest.setup.ts",
     "environment": "jsdom"
   },
   "author": "Jeremiah Pegues",
   "license": "SEE LICENSE IN docs/AUTHORITATIVE.md",
   "dependencies": {
+    "@headlessui/react": "^2.2.7",
     "@heroicons/react": "^2.2.0",
+    "@heroui/react": "^2.8.2",
+    "@tailwindcss/postcss": "^4.1.11",
+    "@tanstack/react-query": "^5.84.1",
+    "@testing-library/dom": "^10.4.1",
+    "@testing-library/jest-dom": "^6.6.4",
+    "@testing-library/react": "^16.3.0",
+    "@types/cors": "^2.8.19",
+    "@types/jest": "^30.0.0",
+    "@types/node": "^24.2.1",
+    "@types/react-dom": "^19.1.7",
+    "@types/supertest": "^6.0.3",
+    "@types/swagger-ui-react": "^5.18.0",
+    "@vitejs/plugin-react": "^4.7.0",
+    "asdf": "^1.2.3",
     "axios": "^1.11.0",
+    "concurrently": "^9.2.0",
+    "cors": "^2.8.5",
+    "cross-env": "^10.0.0",
     "dockview": "^4.5.0",
     "express": "^4.19.2",
+    "framer-motion": "^12.23.12",
+    "js-base64": "^3.7.7",
+    "lovable-tagger": "1.1.9",
+    "lucide-react": "^0.537.0",
     "node-cache": "^5.1.2",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1",
+    "react-grid-layout": "^1.5.2",
     "react-icons": "^5.5.0",
     "react-router-dom": "^7.7.1",
-    "tsx": "^4.20.3"
+    "recharts": "^3.1.0",
+    "tailwindcss": "^4.1.11",
+    "tsx": "^4.20.3",
+    "zod": "^4.0.15"
   },
   "devDependencies": {
-    "@types/express": "^4.17.21",
+    "@types/express": "^4.17.23",
     "@types/react-router-dom": "^5.3.3",
     "autoprefixer": "^10.4.21",
     "eslint": "^8.57.0",
     "jsdom": "^26.1.0",
+    "postcss": "^8.5.6",
     "prettier": "^3.2.5",
     "supertest": "^7.1.4",
     "ts-node": "^10.9.2",
-    "typescript": "^5.8.3",
+    "typescript": "^5.9.2",
+    "vite": "^7.0.6",
     "vitest": "^3.2.4"
+  },
+  "overrides": {
+    "lovable-tagger": {
+      "vite": "$vite"
+    }
   }
 }

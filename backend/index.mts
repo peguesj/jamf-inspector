@@ -1,8 +1,9 @@
 // Migrated from index.ts to index.mts for ESM compatibility
+import cors from 'cors';
+import axios from 'axios';
 import express, { Request, Response } from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import API_ENDPOINTS from '../types/api.js';
 import { loadConfig } from '../config/index.js';
 import {
   createJamfClient,
@@ -12,13 +13,241 @@ import {
   getValidBearerToken
 } from './jamfClient.js';
 import NodeCache from 'node-cache';
+import fs from 'fs';
+
+// Import modular routes
+import apiRoutes from './routes/api.mjs';
+import proxyRoutes from './routes/proxy.mjs';
+import healthRoutes from './routes/health.mjs';
+
+// Import services
+import { logger, LogScope } from './services/logger.mjs';
+import { apiOrchestrator } from './services/apiOrchestrator.mjs';
+import { listCachedTokens } from './services/tokenManager.mjs';
 
 const app = express();
 const cache = new NodeCache({ stdTTL: 300, checkperiod: 60 });
 
-// Jamf Auth API routes (must be after app declaration)
+// Load config
 const { config, configFileLocation } = loadConfig();
+
+// Initialize logger
+logger.info(LogScope.SYSTEM, 'Jamf Inspector Backend starting', { 
+  nodeEnv: process.env.NODE_ENV || 'development',
+  configLocation: configFileLocation
+});
+
+// Middleware
 app.use(express.json());
+
+// Enhanced CORS middleware for development with logging
+app.use((req, res, next) => {
+  res.header('Access-Control-Allow-Origin', '*');
+  res.header('Access-Control-Allow-Methods', 'GET,PUT,POST,DELETE,OPTIONS');
+  res.header('Access-Control-Allow-Headers', 'Content-Type, Authorization, Content-Length, X-Requested-With');
+  res.header('Access-Control-Expose-Headers', 'Content-Type, Authorization');
+  
+  // Log all requests for debugging
+  logger.debug(LogScope.SYSTEM, `${req.method} ${req.path}`, {
+    userAgent: req.get('User-Agent'),
+    origin: req.get('Origin'),
+    contentType: req.get('Content-Type')
+  });
+  
+  if (req.method === 'OPTIONS') {
+    return res.sendStatus(200);
+  }
+  next();
+});
+
+// Simple config endpoint that works
+app.get('/api/config', (req: Request, res: Response) => {
+  try {
+    logger.debug(LogScope.SYSTEM, 'Config endpoint requested');
+    const orchestrations = Array.from(apiOrchestrator.getAllConfigurations().entries()).map(([baseUrl, cfg]) => ({
+      baseUrl,
+      endpoints: cfg.endpoints.length,
+      discoveredAt: cfg.discoveredAt,
+      hasSchemas: Boolean(cfg.schemas),
+      tokenInfo: cfg.tokenInfo
+    }));
+    const tokens = listCachedTokens();
+    res.json({ config, configFileLocation, orchestrations, tokens });
+  } catch (error) {
+    logger.error(LogScope.SYSTEM, 'Config endpoint failed', { error: (error as Error).message });
+    res.status(500).json({ error: 'Failed to load config' });
+  }
+});
+
+// Mount modular routes
+app.use('/api', apiRoutes);
+app.use('/api/proxy', proxyRoutes);
+app.use('/health', healthRoutes);
+
+// Jamf Pro test connection endpoint with comprehensive API discovery
+app.post('/api/jamf/test-connection', async (req, res) => {
+  try {
+    const { serverUrl, username, password, testType } = req.body;
+
+    // Handle different test types for step-by-step connection testing
+    if (testType === 'base') {
+      // Test basic server connectivity
+      try {
+        const response = await fetch(`${serverUrl}/healthCheck.html`, {
+          method: 'GET'
+        });
+        return res.json({ success: response.ok || response.status === 404 });
+      } catch (error) {
+        return res.json({ success: false, error: (error as Error).message });
+      }
+    }
+
+    if (testType === 'apis') {
+      // Test API endpoint availability
+      try {
+        const [classicTest, proTest] = await Promise.all([
+          fetch(`${serverUrl}/JSSResource/accounts`, { method: 'GET' }).catch(() => null),
+          fetch(`${serverUrl}/api/v1/auth/token`, { method: 'GET' }).catch(() => null)
+        ]);
+        
+        return res.json({
+          classicApi: classicTest && classicTest.status !== 404,
+          proApi: proTest && proTest.status !== 404
+        });
+      } catch (error) {
+        return res.json({ classicApi: false, proApi: false, error: (error as Error).message });
+      }
+    }
+
+    // Original full connection test
+    if (!serverUrl || !username || !password) {
+      return res.status(400).json({ error: 'Missing required fields: serverUrl, username, password' });
+    }
+
+    const result = {
+      success: false,
+      serverUrl,
+      version: 'Unknown',
+      apis: {
+        classic: { available: false, docUrl: '', schemaUrl: '' },
+        pro: { available: false, docUrl: '', schemaUrl: '' },
+      },
+      error: '',
+    };
+
+    // Step 1: Get Bearer token using correct endpoint
+    const authUrl = `${serverUrl}/api/auth/tokens`;
+    const authResponse = await fetch(authUrl, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Basic ${Buffer.from(`${username}:${password}`).toString('base64')}`,
+        'Accept': 'application/json',
+        'Content-Type': 'application/json',
+      },
+    });
+
+    if (!authResponse.ok) {
+      if (authResponse.status === 401) {
+        result.error = 'Authentication failed - check username and password';
+        return res.json(result);
+      }
+      result.error = `Authentication failed (${authResponse.status})`;
+      return res.json(result);
+    }
+
+    const authData = await authResponse.json();
+    const bearerToken = authData.token;
+
+    // Step 2: Test token with current user endpoint
+    const testUrl = `${serverUrl}/api/auth/current`;
+    const testResponse = await fetch(testUrl, {
+      headers: {
+        'Authorization': `Bearer ${bearerToken}`,
+        'Accept': 'application/json',
+      },
+    });
+
+    if (!testResponse.ok) {
+      result.error = `Token validation failed (${testResponse.status})`;
+      return res.json(result);
+    }
+
+    // Step 3: Try to get Jamf Pro version
+    try {
+      const versionUrl = `${serverUrl}/api/jamf-pro-version`;
+      const versionResponse = await fetch(versionUrl, {
+        headers: {
+          'Authorization': `Bearer ${bearerToken}`,
+          'Accept': 'application/json',
+        },
+      });
+      if (versionResponse.ok) {
+        const versionData = await versionResponse.json();
+        result.version = versionData.version || 'Unknown';
+      }
+    } catch (error) {
+      // Version endpoint may not be available, continue without it
+    }
+
+    // Step 4: Test API documentation endpoints
+    const headers = { 'Authorization': `Bearer ${bearerToken}`, 'Accept': 'application/json' };
+
+    // Test Jamf Pro API documentation
+    try {
+      const proDocResponse = await fetch(`${serverUrl}/api/doc`, { headers });
+      if (proDocResponse.ok) {
+        result.apis.pro.available = true;
+        result.apis.pro.docUrl = `${serverUrl}/api/doc`;
+        result.apis.pro.schemaUrl = `${serverUrl}/api/doc/schema`;
+      }
+    } catch (proApiError) {
+      console.warn('Jamf Pro API docs not available:', proApiError);
+    }
+
+    // Test Classic API documentation
+    try {
+      const classicDocResponse = await fetch(`${serverUrl}/classicapi/doc`, { headers });
+      if (classicDocResponse.ok) {
+        result.apis.classic.available = true;
+        result.apis.classic.docUrl = `${serverUrl}/classicapi/doc`;
+        result.apis.classic.schemaUrl = `${serverUrl}/classicapi/doc/schema`;
+      }
+    } catch (classicApiError) {
+      console.warn('Classic API docs not available:', classicApiError);
+    }
+
+    // Step 5: Cleanup - invalidate token
+    try {
+      await fetch(`${serverUrl}/api/auth/invalidate-token`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${bearerToken}` },
+      });
+    } catch (invalidateError) {
+      // Token invalidation failed, but test was successful
+    }
+
+    result.success = true;
+    res.json(result);
+
+  } catch (error: any) {
+    console.error('Jamf test connection failed:', error);
+    
+    const result = {
+      success: false,
+      serverUrl: req.body.serverUrl || '',
+      version: 'Unknown',
+      apis: {
+        classic: { available: false, docUrl: '', schemaUrl: '' },
+        pro: { available: false, docUrl: '', schemaUrl: '' },
+      },
+      error: error.message || 'Connection failed',
+    };
+    
+    res.json(result);
+  }
+});
+
+// Jamf Auth API routes
 app.post('/api/auth/token', async (req, res) => {
   try {
     const baseURL = typeof req.body.baseURL === 'string' ? req.body.baseURL : undefined;
@@ -59,131 +288,39 @@ app.post('/api/auth/invalidate', async (req, res) => {
     res.status(401).json({ error: 'Failed to invalidate token', details: typeof err === 'object' && 'message' in err ? (err as any).message : String(err) });
   }
 });
-// Permissive CORS middleware for development
-app.use((req, res, next) => {
-  res.header('Access-Control-Allow-Origin', '*');
-  res.header('Access-Control-Allow-Methods', 'GET,PUT,POST,DELETE,OPTIONS');
-  res.header('Access-Control-Allow-Headers', 'Content-Type, Authorization, Content-Length, X-Requested-With');
-  if (req.method === 'OPTIONS') {
-    return res.sendStatus(200);
-  }
-  next();
-});
-// Expose config via API
-app.get('/api/config', (req, res) => {
-  res.json({ config, configFileLocation });
-});
 
-/**
- * Proxy endpoint for Jamf API requests
- * @route POST /api/proxy
- * @desc Proxies requests to Jamf API with Bearer token, resolves CORS/auth issues
- * @access Private (requires valid Jamf credentials)
- * @see ../docs/AUTHORITATIVE.md, ../PLANNING.md
- */
-app.post('/api/proxy', async (req, res) => {
+// API endpoint to get backend logs
+app.get('/api/logs', (req: Request, res: Response) => {
   try {
-    const { baseURL, path, method = 'GET', headers = {}, body = null, username, password } = req.body;
-    if (!baseURL || !path || !method || !username || !password) {
-      return res.status(400).json({ error: 'Missing required fields' });
-    }
-    // Get valid Bearer token
-    let token: string | null = null;
-    try {
-      token = await getValidBearerToken({ baseURL, auth: { username, password } });
-    } catch (tokenErr: any) {
-      // If token fetch fails, treat as invalid credentials
-      console.error('[jamf-inspector] Bearer token error:', tokenErr?.response?.data || tokenErr?.message || tokenErr);
-      return res.status(401).json({ error: 'Unable to retrieve valid token', details: tokenErr?.message, jamfError: tokenErr?.response?.data });
-    }
-    if (!token) {
-      console.error('[jamf-inspector] No token returned for credentials:', { baseURL, username });
-      return res.status(401).json({ error: 'Unable to retrieve valid token' });
-    }
-    // Prepare request options
-    const url = `${baseURL.replace(/\/$/, '')}${path.startsWith('/') ? path : `/${path}`}`;
-    const axios = (await import('axios')).default;
-    const requestOptions = {
-      url,
-      method,
-      headers: {
-        ...headers,
-        Authorization: `Bearer ${token}`,
-        'Content-Type': headers['Content-Type'] || 'application/json',
-      },
-      data: body,
-      validateStatus: () => true, // Forward all status codes
-    };
-    // Make request to Jamf API
-    let response;
-    try {
-      response = await axios(requestOptions);
-    } catch (apiErr: any) {
-      // Log full error response from Jamf API if available
-      console.error('[jamf-inspector] Jamf API error:', apiErr?.response?.data || apiErr?.message || apiErr);
-      return res.status(500).json({ error: 'Proxy request failed', details: apiErr?.message, jamfError: apiErr?.response?.data });
-    }
-    res.status(response.status).json({
-      status: response.status,
-      data: response.data,
-      headers: response.headers,
-    });
-  } catch (err: any) {
-    console.error('[jamf-inspector] Unexpected proxy error:', err);
-    res.status(500).json({ error: 'Proxy request failed', details: err?.message });
+    const { level, scope, since, limit } = req.query;
+    
+    const filters: any = {};
+    if (level) filters.level = parseInt(level as string);
+    if (scope) filters.scope = scope as string;
+    if (since) filters.since = new Date(since as string);
+    if (limit) filters.limit = parseInt(limit as string);
+    
+    const logs = logger.getLogs(filters);
+    const stats = logger.getStats();
+    
+    res.json({ logs, stats });
+  } catch (error) {
+    logger.error(LogScope.SYSTEM, 'Failed to retrieve logs', { error: (error as Error).message });
+    res.status(500).json({ error: 'Failed to retrieve logs' });
   }
 });
 
-// Jamf Auth API routes (must be after app declaration)
-app.use(express.json());
-app.post('/api/auth/token', async (req, res) => {
-  try {
-    const { baseURL, username, password } = req.body;
-    if (!baseURL || !username || !password) return res.status(400).json({ error: 'Missing credentials' });
-    await getBearerToken({ baseURL, auth: { username, password } });
-    res.json({ success: true });
-  } catch (err) {
-    res.status(401).json({ error: 'Failed to get token', details: (err instanceof Error ? err.message : String(err)) });
-  }
-});
+// Remove this conflicting route - it's handled by the proxy routes module
 
-app.get('/api/auth/check', async (req, res) => {
-  try {
-    const baseURL = typeof req.query.baseURL === 'string' ? req.query.baseURL : undefined;
-    const username = typeof req.query.username === 'string' ? req.query.username : undefined;
-    const password = typeof req.query.password === 'string' ? req.query.password : undefined;
-    if (!baseURL || !username || !password) {
-      return res.status(400).json({ error: 'Missing credentials' });
-    }
-    await checkTokenExpiration({ baseURL, auth: { username, password } });
-    res.json({ success: true });
-  } catch (err) {
-    res.status(401).json({ error: 'Token check failed', details: (err instanceof Error ? err.message : String(err)) });
-  }
-});
-
-app.post('/api/auth/invalidate', async (req, res) => {
-  try {
-    const { baseURL, username, password } = req.body;
-    if (!baseURL || !username || !password) return res.status(400).json({ error: 'Missing credentials' });
-    const result = await invalidateToken({ baseURL, auth: { username, password } });
-    res.json({ success: result });
-  } catch (err) {
-    res.status(401).json({ error: 'Failed to invalidate token', details: (err instanceof Error ? err.message : String(err)) });
-  }
-});
-
-/**
- * Start Express server for Jamf Inspector backend
- * @version 0.1.1
- * @author Jeremiah Pegues
- * @see ../docs/AUTHORITATIVE.md, ../PLANNING.md
- * @description Listens on PORT (default 3000) for API and static frontend
- */
-const PORT = process.env.PORT ? Number(process.env.PORT) : 3000;
+// Start Express server
+const PORT = process.env.PORT ? Number(process.env.PORT) : 3001;
 if (process.env.NODE_ENV !== 'test') {
   app.listen(PORT, () => {
-    // eslint-disable-next-line no-console
+    logger.info(LogScope.SYSTEM, 'Jamf Inspector Backend server started', {
+      port: PORT,
+      environment: process.env.NODE_ENV || 'development',
+      url: `http://localhost:${PORT}`
+    });
     console.log(`[jamf-inspector] Backend server running at http://localhost:${PORT}`);
   });
 }

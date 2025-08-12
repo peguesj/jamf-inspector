@@ -1,110 +1,124 @@
 /**
- * Proxy request payload for Jamf API
+ * Jamf Pro API endpoints (10.44.1)
+ * @see https://learn.jamf.com/en-US/bundle/jamf-pro-documentation-10.44.0/page/Jamf_Pro_Documentation.html
  */
+
 export interface JamfProxyRequest {
   baseURL: string;
   path: string;
-  method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
+  method: 'GET' | 'POST' | 'PUT' | 'DELETE';
+  username?: string;
+  password?: string;
   headers?: Record<string, string>;
-  body?: any;
+  data?: any;
+  body?: any; // For backward compatibility
+}
+
+export interface JamfProxyResponse {
+  data: any;
+  status: number;
+  headers: Record<string, string>;
+}
+
+export interface TokenInfo {
+  username: string;
+  expiresEpoch: number;
+}
+
+export interface EndpointDescriptor {
+  path: string;
+  method: string;
+  summary?: string;
+  tags?: string[];
+}
+
+/**
+ * Strongly typed Jamf credentials shape used across backend services.
+ * Central definition avoids ad-hoc inline types and enforces consistency.
+ */
+export interface JamfCredentials {
+  serverUrl: string;
   username: string;
   password: string;
 }
 
 /**
- * Proxy response from Jamf API
+ * Build a quick lookup map for endpoints (METHOD path) -> descriptor
  */
-export interface JamfProxyResponse {
-  status: number;
-  data: any;
-  headers: Record<string, string>;
+export function buildEndpointMap(endpoints: EndpointDescriptor[]): Record<string, EndpointDescriptor> {
+  return endpoints.reduce<Record<string, EndpointDescriptor>>((acc, e) => {
+    const key = `${e.method.toUpperCase()} ${e.path}`;
+    acc[key] = e;
+    return acc;
+  }, {});
 }
 
 /**
- * JSDoc for /api/proxy endpoint
- * @route POST /api/proxy
- * @param {JamfProxyRequest} req.body
- * @returns {JamfProxyResponse}
- */
-
-// Version: 0.2
-// API Endpoints for Jamf Pro ITIL/ITAM Dashboard
-// Reference: ../docs/AUTHORITATIVE.md, ../PLANNING.md, https://learn.jamf.com/en-US/bundle/jamf-pro-documentation-10.44.0/page/Jamf_Pro_Documentation.html
-
-/**
- * Jamf Pro API endpoints (10.44.1)
- * @see https://learn.jamf.com/en-US/bundle/jamf-pro-documentation-10.44.0/page/Jamf_Pro_Documentation.html
- */
-
-
-/**
  * Jamf Pro Classic API Endpoints (v10.35+)
- * @see jamf-pro-api-collection.json
  */
 export const API_ENDPOINTS = {
-  authentication: '/api/v1/auth/token',
-  refreshToken: '/api/v1/auth/keep-alive',
-  invalidateToken: '/api/v1/auth/invalidate-token',
-  tokenDetails: '/api/v1/auth',
-  accounts: '/JSSResource/accounts',
-  groups: '/JSSResource/computergroups',
+  authentication: '/api/auth/tokens',
+  refreshToken: '/api/auth/refresh',
+  invalidateToken: '/api/auth/invalidate',
+  tokenDetails: '/api/auth/current',
+  accounts: '/api/JSSResource/accounts',
+  groups: '/api/JSSResource/groups',
   users: '/JSSResource/users',
   computers: '/JSSResource/computers',
   policies: '/JSSResource/policies',
-  profiles: '/JSSResource/osxconfigurationprofiles',
+  profiles: '/JSSResource/profiles',
   patches: '/JSSResource/patches',
   categories: '/JSSResource/categories',
   departments: '/JSSResource/departments',
   buildings: '/JSSResource/buildings',
-  feedback: '/api/v1/feedback',
-  approvalWorkflow: '/api/v1/approval',
-  // --- Jamf Pro Classic API Resource Endpoints ---
-  directoryBindings: '/JSSResource/directorybindings',
-  diskEncryptionConfigurations: '/JSSResource/diskencryptionconfigurations',
-  distributionPoints: '/JSSResource/distributionpoints',
-  dockItems: '/JSSResource/dockitems',
+  feedback: '/JSSResource/feedback',
+  approvalWorkflow: '/JSSResource/approvalWorkflow',
+  directoryBindings: '/JSSResource/directoryBindings',
+  diskEncryptionConfigurations: '/JSSResource/diskEncryptionConfigurations',
+  distributionPoints: '/JSSResource/distributionPoints',
+  dockItems: '/JSSResource/dockItems',
   ebooks: '/JSSResource/ebooks',
-  fileUploads: '/JSSResource/fileuploads',
-  gsxConnections: '/JSSResource/gsxconnections',
-  healthcareListeners: '/JSSResource/healthcarelisteners',
-  healthcareListenerRules: '/JSSResource/healthcarelistenerrules',
-  ldapServers: '/JSSResource/ldapservers',
-  licensedSoftware: '/JSSResource/licensedsoftware',
-  logFlush: '/JSSResource/logflush',
-  macApplications: '/JSSResource/macapplications',
-  managedPreferenceProfiles: '/JSSResource/managedpreferenceprofiles',
-  mobileDeviceApplications: '/JSSResource/mobiledeviceapplications',
-  mobileDeviceCommands: '/JSSResource/mobiledevicecommands',
-  mobileDeviceConfigurationProfiles: '/JSSResource/mobiledeviceconfigurationprofiles',
-  mobileDeviceEnrollmentProfiles: '/JSSResource/mobiledeviceenrollmentprofiles',
-  mobileDeviceExtensionAttributes: '/JSSResource/mobiledeviceextensionattributes',
-  mobileDeviceGroups: '/JSSResource/mobiledevicegroups',
-  mobileDeviceHistory: '/JSSResource/mobiledevicehistory',
-  mobileDeviceInvitations: '/JSSResource/mobiledeviceinvitations',
-  mobileDevices: '/JSSResource/mobiledevices',
-  netbootServers: '/JSSResource/netbootservers',
-  networkSegments: '/JSSResource/networksegments',
+  fileUploads: '/JSSResource/fileUploads',
+  gsxConnections: '/JSSResource/gsxConnections',
+  healthcareListeners: '/JSSResource/healthcareListeners',
+  healthcareListenerRules: '/JSSResource/healthcareListenerRules',
+  ldapServers: '/JSSResource/ldapServers',
+  licensedSoftware: '/JSSResource/licensedSoftware',
+  logFlush: '/JSSResource/logFlush',
+  macApplications: '/JSSResource/macApplications',
+  managedPreferenceProfiles: '/JSSResource/managedPreferenceProfiles',
+  mobileDeviceApplications: '/JSSResource/mobileDeviceApplications',
+  mobileDeviceCommands: '/JSSResource/mobileDeviceCommands',
+  mobileDeviceConfigurationProfiles: '/JSSResource/mobileDeviceConfigurationProfiles',
+  mobileDeviceEnrollmentProfiles: '/JSSResource/mobileDeviceEnrollmentProfiles',
+  mobileDeviceExtensionAttributes: '/JSSResource/mobileDeviceExtensionAttributes',
+  mobileDeviceGroups: '/JSSResource/mobileDeviceGroups',
+  mobileDeviceHistory: '/JSSResource/mobileDeviceHistory',
+  mobileDeviceInvitations: '/JSSResource/mobileDeviceInvitations',
+  mobileDevices: '/JSSResource/mobileDevices',
+  netbootServers: '/JSSResource/netbootServers',
+  networkSegments: '/JSSResource/networkSegments',
   packages: '/JSSResource/packages',
-  patchAvailableTitles: '/JSSResource/patchavailabletitles',
-  patchExternalSources: '/JSSResource/patchexternalsources',
-  patchInternalSources: '/JSSResource/patchinternalsources',
-  patchPolicies: '/JSSResource/patchpolicies',
-  patchReports: '/JSSResource/patchreports',
-  patchSoftwareTitles: '/JSSResource/patchsoftwaretitles',
+  patchAvailableTitles: '/JSSResource/patchAvailableTitles',
+  patchExternalSources: '/JSSResource/patchExternalSources',
+  patchInternalSources: '/JSSResource/patchInternalSources',
+  patchPolicies: '/JSSResource/patchPolicies',
+  patchReports: '/JSSResource/patchReports',
+  patchSoftwareTitles: '/JSSResource/patchSoftwareTitles',
   peripherals: '/JSSResource/peripherals',
-  peripheralTypes: '/JSSResource/peripheraltypes',
+  peripheralTypes: '/JSSResource/peripheralTypes',
   printers: '/JSSResource/printers',
-  removableMacAddresses: '/JSSResource/removablemacaddresses',
-  restrictedSoftware: '/JSSResource/restrictedsoftware',
+  removableMacAddresses: '/JSSResource/removableMacAddresses',
+  restrictedSoftware: '/JSSResource/restrictedSoftware',
   scripts: '/JSSResource/scripts',
   sites: '/JSSResource/sites',
-  smtpServers: '/JSSResource/smtpservers',
-  softwareUpdateServers: '/JSSResource/softwareupdateservers',
-  userExtensionAttributes: '/JSSResource/userextensionattributes',
-  userGroups: '/JSSResource/usergroups',
-  vppAccounts: '/JSSResource/vppaccounts',
-  vppAssignments: '/JSSResource/vppassignments',
-  vppInvitations: '/JSSResource/vppinvitations',
+  smtpServers: '/JSSResource/smtpServers',
+  softwareUpdateServers: '/JSSResource/softwareUpdateServers',
+  userExtensionAttributes: '/JSSResource/userExtensionAttributes',
+  userGroups: '/JSSResource/userGroups',
+  vppAccounts: '/JSSResource/vppAccounts',
+  vppAssignments: '/JSSResource/vppAssignments',
+  vppInvitations: '/JSSResource/vppInvitations',
   webhooks: '/JSSResource/webhooks',
 };
 

@@ -1,34 +1,68 @@
-import type { JamfInspectorConfig } from '../../types/models';
 
-export const defaultConfig: JamfInspectorConfig = {
-  backendApiUrl: 'http://localhost:3000',
-  frontendBaseUrl: 'http://localhost:5173',
-  jamfApiUrl: 'https://mdm.19parkinc.com:8443',
-  jamfApiKey: '',
-  defaultTheme: 'system',
-  enableNotifications: true,
-  configFileLocation: '/config/jamf-inspector.config.json',
-};
+import { JamfInspectorConfig } from '../../types/models.js';
 
-/**
- * Loads Jamf Inspector config from backend API or .json file
- * @returns {Promise<{ config: JamfInspectorConfig; configFileLocation: string }>}
- */
-export async function loadConfig(): Promise<{ config: JamfInspectorConfig; configFileLocation: string }> {
+export interface OrchestrationSummary {
+  baseUrl: string;
+  endpoints: number;
+  discoveredAt?: string;
+  hasSchemas: boolean;
+  tokenInfo?: { username: string; expiresEpoch: number };
+}
+
+export interface LoadedConfigResult {
+  config: JamfInspectorConfig;
+  configFileLocation: string;
+  orchestrations?: OrchestrationSummary[];
+  tokens?: Array<{ baseUrl: string; expiresEpoch: number; username: string }>;
+}
+
+export async function loadConfig(): Promise<LoadedConfigResult> {
   try {
-    // Determine host for backend API
+    // Determine protocol and host for backend API
+    const protocol = window.location.protocol;
     let backendHost = window.location.hostname;
     if (backendHost === 'localhost' || backendHost === '127.0.0.1') {
-      // Use actual IP if available
       backendHost = window.location.host.split(':')[0] || backendHost;
     }
-    const backendPort = process.env.NODE_ENV === 'development' ? '3000' : window.location.port;
-    const backendApiUrl = `http://${backendHost}:${backendPort}/api/config`;
+    // Use same host for proxied environments (no port needed for production)
+    const backendApiUrl = `${protocol}//${backendHost}/api/config`;
     const res = await fetch(backendApiUrl);
     if (!res.ok) throw new Error('Failed to load config');
-    return await res.json();
+  const parsed = await res.json();
+  const { config, configFileLocation, orchestrations, tokens } = parsed;
+  return { config, configFileLocation, orchestrations, tokens };
   } catch {
     // Fallback to default config
-    return { config: defaultConfig, configFileLocation: defaultConfig.configFileLocation || '/config/jamf-inspector.config.json' };
+    const fallback: JamfInspectorConfig = {
+      jamf: {
+        apiUrl: '',
+        apiKey: '',
+        serverName: '',
+        version: '',
+        lastUpdated: ''
+      },
+      llm: {
+        provider: 'OpenAI',
+        model: 'gpt-4o',
+        apiKey: '',
+        apiUrl: '',
+        rateLimit: 60,
+        tokenLimit: 4096,
+        timeout: 30000
+      },
+      notifications: {
+        enabled: true,
+        webhook: ''
+      },
+      ui: {
+        defaultTheme: 'system',
+        enableAccessibility: true
+      },
+      backendApiUrl: '',
+      frontendBaseUrl: '',
+      configFileLocation: '/config/jamf-inspector.config.json'
+    };
+  return { config: fallback, configFileLocation: fallback.configFileLocation || '', orchestrations: [], tokens: [] };
+    
   }
 }

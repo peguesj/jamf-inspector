@@ -8,14 +8,59 @@
  * @property enableNotifications - Enable notification system
  * @property configFileLocation - Path to config file
  */
+/**
+ * JamfConfig - Jamf Pro server and API configuration
+ */
+export interface JamfConfig {
+  apiUrl: string;
+  apiKey?: string;
+  serverName?: string;
+  version?: string;
+  lastUpdated?: string;
+}
+
+/**
+ * LLMConfig - Large Language Model provider configuration
+ */
+export interface LLMConfig {
+  provider: string;
+  model: string;
+  apiKey?: string;
+  apiUrl?: string;
+  rateLimit?: number;
+  tokenLimit?: number;
+  timeout?: number;
+}
+
+/**
+ * NotificationConfig - Notification system configuration
+ */
+export interface NotificationConfig {
+  enabled: boolean;
+  webhook?: string;
+}
+
+/**
+ * UIConfig - UI and theming configuration
+ */
+export interface UIConfig {
+  defaultTheme: 'system' | 'light' | 'dark';
+  enableAccessibility?: boolean;
+}
+
+/**
+ * JamfInspectorConfig - Unified configuration schema for Jamf Inspector (split)
+ */
 export interface JamfInspectorConfig {
+  jamf: JamfConfig;
+  llm: LLMConfig;
+  notifications: NotificationConfig;
+  ui: UIConfig;
   backendApiUrl: string;
   frontendBaseUrl: string;
-  jamfApiUrl: string;
-  jamfApiKey?: string;
-  defaultTheme?: 'system' | 'light' | 'dark';
-  enableNotifications?: boolean;
   configFileLocation?: string;
+  jamfApiUrl?: string;
+  jamfApiKey?: string;
 }
 /**
  * Jamf Pro Server Info

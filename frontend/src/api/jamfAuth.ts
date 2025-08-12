@@ -67,3 +67,48 @@ export async function invalidateBearerToken(opts: JamfAuthOptions): Promise<bool
   const data = await res.json();
   return !!data.success;
 }
+
+/**
+ * Test Jamf Pro server connection using Basic authentication (like working Postman example)
+ */
+export async function postJamfTestConnection(params: { serverUrl: string; username: string; password: string }) {
+  try {
+    // Test direct connection using Basic auth (like the working Postman example)
+    const basicAuthHeader = `Basic ${btoa(`${params.username}:${params.password}`)}`;
+    
+    const response = await fetch(`${params.serverUrl}/api/schema`, {
+      method: 'GET',
+      headers: {
+        'Accept': 'application/json',
+        'Authorization': basicAuthHeader
+      }
+    });
+
+    if (response.ok) {
+      const schema = await response.text();
+      return {
+        success: true,
+        serverDetails: {
+          url: params.serverUrl,
+          authenticated: true
+        },
+        classicApi: false, // Would need separate test
+        proApi: true,
+        refDoc: false, // Would need separate test
+        swagger: true,
+        swaggerSchema: schema
+      };
+    } else {
+      throw new Error(`Authentication failed: ${response.status}`);
+    }
+  } catch (error) {
+    // Fallback to backend proxy if direct connection fails
+    const res = await fetch('/api/jamf/test-connection', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(params)
+    });
+    if (!res.ok) throw new Error('Connection test failed');
+    return res.json();
+  }
+}
