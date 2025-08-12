@@ -17,7 +17,7 @@ const UsersController: React.FC = () => {
   React.useEffect(() => {
     if (!auth) return;
     setLoading(true);
-    fetchUsers(auth)
+  fetchUsers()
       .then((data: JamfUser[]) => {
         setUsers(data);
         setError(null);

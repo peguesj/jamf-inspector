@@ -22,7 +22,7 @@ const FeedbackController: React.FC = () => {
     }
     
     setLoading(true);
-    fetchFeedback(auth)
+    fetchFeedback()
       .then((data: JamfFeedback[]) => {
         setFeedback(data);
         setError(null);

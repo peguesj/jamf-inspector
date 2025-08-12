@@ -22,7 +22,7 @@ const ApprovalsController: React.FC = () => {
     }
     
     setLoading(true);
-    fetchApprovals(auth)
+    fetchApprovals()
       .then((data: JamfApproval[]) => {
         setApprovals(data);
         setError(null);

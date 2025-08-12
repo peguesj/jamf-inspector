@@ -1,20 +1,21 @@
 import type { JamfPatch } from '../../../types/models';
 import { JamfProxyRequest, JamfProxyResponse } from '../../../types/api';
-import { JamfAuthOptions } from './jamfAuth';
+import { getSavedJamfConfig } from './jamfConfig';
 
 /**
  * Fetch all Jamf Pro patches via backend proxy
  * @returns {Promise<JamfPatch[]>}
  * @see /docs/AUTHORITATIVE.md
  */
-export async function fetchPatches(auth: JamfAuthOptions): Promise<JamfPatch[]> {
+export async function fetchPatches(): Promise<JamfPatch[]> {
+  const config = await getSavedJamfConfig();
   const payload: JamfProxyRequest = {
-    baseURL: auth.baseURL!,
+    baseURL: config.baseURL,
     path: '/JSSResource/patches',
     method: 'GET',
     headers: {},
-    username: auth.username!,
-    password: auth.password!,
+    username: config.username,
+    password: config.password,
   };
   const res = await fetch('/api/proxy', {
     method: 'POST',

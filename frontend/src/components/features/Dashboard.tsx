@@ -75,49 +75,49 @@ const Dashboard: React.FC = () => {
   // react-query expects queryFn to accept a context object
   const { data: policies, isLoading: loadingPolicies, error: errorPolicies } = useQuery<JamfPolicy[]>({
     queryKey: ['policies'],
-    queryFn: () => fetchPolicies(auth!),
+  queryFn: () => fetchPolicies(),
     enabled: !!auth,
     staleTime: 5 * 60 * 1000,
   });
   const { data: profiles, isLoading: loadingProfiles, error: errorProfiles } = useQuery<JamfProfile[]>({
     queryKey: ['profiles'],
-    queryFn: () => fetchProfiles(auth!),
+  queryFn: () => fetchProfiles(),
     enabled: !!auth,
     staleTime: 5 * 60 * 1000,
   });
   const { data: patches, isLoading: loadingPatches, error: errorPatches } = useQuery<JamfPatch[]>({
     queryKey: ['patches'],
-    queryFn: () => fetchPatches(auth!),
+  queryFn: () => fetchPatches(),
     enabled: !!auth,
     staleTime: 5 * 60 * 1000,
   });
   const { data: groups, isLoading: loadingGroups, error: errorGroups } = useQuery<JamfGroup[]>({
     queryKey: ['groups'],
-    queryFn: () => fetchGroups(auth!),
+  queryFn: () => fetchGroups(),
     enabled: !!auth,
     staleTime: 5 * 60 * 1000,
   });
   const { data: users, isLoading: loadingUsers, error: errorUsers } = useQuery<JamfUser[]>({
     queryKey: ['users'],
-    queryFn: () => fetchUsers(auth!),
+  queryFn: () => fetchUsers(),
     enabled: !!auth,
     staleTime: 5 * 60 * 1000,
   });
   const { data: devices, isLoading: loadingDevices, error: errorDevices } = useQuery<JamfComputer[]>({
     queryKey: ['devices'],
-    queryFn: () => fetchDevices(auth!),
+  queryFn: () => fetchDevices(),
     enabled: !!auth,
     staleTime: 5 * 60 * 1000,
   });
   const { data: approvals, isLoading: loadingApprovals, error: errorApprovals } = useQuery<JamfApproval[]>({
     queryKey: ['approvals'],
-    queryFn: () => fetchApprovals(auth!),
+  queryFn: () => fetchApprovals(),
     enabled: !!auth,
     staleTime: 5 * 60 * 1000,
   });
   const { data: feedback, isLoading: loadingFeedback, error: errorFeedback } = useQuery<JamfFeedback[]>({
     queryKey: ['feedback'],
-    queryFn: () => fetchFeedback(auth!),
+  queryFn: () => fetchFeedback(),
     enabled: !!auth,
     staleTime: 5 * 60 * 1000,
   });

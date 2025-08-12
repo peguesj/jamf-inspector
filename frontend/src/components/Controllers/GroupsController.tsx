@@ -22,7 +22,7 @@ const GroupsController: React.FC = () => {
     }
     
     setLoading(true);
-    fetchGroups(auth)
+    fetchGroups()
       .then((data: JamfGroup[]) => {
         setGroups(data);
         setError(null);

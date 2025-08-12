@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useSchemaDiscovery } from '../hooks/useSchemaDiscovery';
-import { useJamfConnection } from '../context/JamfContext';
+import { useJamf } from '../context/JamfContext';
 import { 
   ChevronDown, 
   ChevronRight, 
@@ -10,17 +10,11 @@ import {
   Loader2,
   RefreshCw
 } from 'lucide-react';
-import { Button } from './ui/button';
-
-interface CategoryGroup {
-  name: string;
-  apiType: 'pro' | 'classic';
-  expanded: boolean;
-}
+// Using native button to avoid missing UI dependency
 
 export const DynamicNavigation: React.FC = () => {
   const location = useLocation();
-  const { connection } = useJamfConnection();
+  const { connection } = useJamf();
   const { categories, loading, discoverSchemas, clearCache } = useSchemaDiscovery();
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
 
@@ -91,14 +85,13 @@ export const DynamicNavigation: React.FC = () => {
     <div className="space-y-2 p-2">
       <div className="flex items-center justify-between mb-3 px-2">
         <h3 className="text-sm font-semibold text-muted-foreground">Resources</h3>
-        <Button
-          size="sm"
-          variant="ghost"
+        <button
           onClick={handleRefresh}
-          className="h-6 w-6 p-0"
+          className="h-6 w-6 p-0 inline-flex items-center justify-center rounded hover:bg-muted/50"
+          aria-label="Refresh resources"
         >
           <RefreshCw className="h-3 w-3" />
-        </Button>
+        </button>
       </div>
 
       {/* Pro API Categories */}

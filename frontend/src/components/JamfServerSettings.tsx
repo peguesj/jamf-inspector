@@ -11,7 +11,7 @@ import {
   DropdownItem,
   Link
 } from '@heroui/react';
-import { JamfServerConnectionTest } from '../types/jamf';
+import { JamfServerConnectionTest } from '../../../types/jamf';
 import { Loader2, CheckCircle, XCircle, AlertCircle, ChevronDown } from 'lucide-react';
 import { useGlobalStatus } from '../context/GlobalStatusContext';
 
@@ -75,7 +75,11 @@ const JamfServerSettings: React.FC = () => {
       setConnectionResult({
         success: false,
         serverUrl,
-        apis: { classic: { available: false }, pro: { available: false } },
+        version: 'Unknown',
+        apis: { 
+          classic: { available: false, docUrl: '', schemaUrl: '' }, 
+          pro: { available: false, docUrl: '', schemaUrl: '' } 
+        },
         error: err instanceof Error ? err.message : 'Failed to connect',
       });
     }

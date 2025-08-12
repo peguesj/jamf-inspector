@@ -17,7 +17,7 @@ const ProfilesController: React.FC = () => {
   React.useEffect(() => {
     if (!auth) return;
     setLoading(true);
-    fetchProfiles(auth)
+    fetchProfiles()
       .then((data: JamfProfile[]) => {
         setProfiles(data);
         setError(null);

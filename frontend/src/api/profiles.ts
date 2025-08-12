@@ -1,20 +1,21 @@
 import type { JamfProfile } from '../../../types/models';
 import { JamfProxyRequest, JamfProxyResponse } from '../../../types/api';
-import { JamfAuthOptions } from './jamfAuth';
+import { getSavedJamfConfig } from './jamfConfig';
 
 /**
  * Fetch all Jamf Pro configuration profiles via backend proxy
  * @returns {Promise<JamfProfile[]>}
  * @see /docs/AUTHORITATIVE.md
  */
-export async function fetchProfiles(auth: JamfAuthOptions): Promise<JamfProfile[]> {
+export async function fetchProfiles(): Promise<JamfProfile[]> {
+  const config = await getSavedJamfConfig();
   const payload: JamfProxyRequest = {
-    baseURL: auth.baseURL!,
+    baseURL: config.baseURL,
     path: '/JSSResource/osxconfigurationprofiles',
     method: 'GET',
     headers: {},
-    username: auth.username!,
-    password: auth.password!,
+    username: config.username,
+    password: config.password,
   };
   const res = await fetch('/api/proxy', {
     method: 'POST',

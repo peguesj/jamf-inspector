@@ -1,9 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useSchemaDiscovery } from '../hooks/useSchemaDiscovery';
-import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
-import { Button } from './ui/button';
+// Replace external UI components with basic elements
 import { Loader2, RefreshCw, AlertCircle, ChevronRight } from 'lucide-react';
-import { Alert, AlertDescription } from './ui/alert';
+// Inline error alert
 
 interface DynamicResourceListProps {
   category: string;
@@ -117,12 +116,10 @@ export const DynamicResourceList: React.FC<DynamicResourceListProps> = ({
   };
 
   return (
-    <Card>
-      <CardHeader>
+    <div className="border rounded">
+      <div className="p-4 border-b">
         <div className="flex items-center justify-between">
-          <CardTitle className="capitalize">
-            {category.replace(/-/g, ' ')}
-          </CardTitle>
+          <div className="font-semibold capitalize">{category.replace(/-/g, ' ')}</div>
           <div className="flex items-center gap-2">
             {endpoints.length > 1 && (
               <select
@@ -140,28 +137,18 @@ export const DynamicResourceList: React.FC<DynamicResourceListProps> = ({
                 ))}
               </select>
             )}
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={loadData}
-              disabled={loading || !selectedEndpoint}
-            >
+            <button className="px-2 py-1 border rounded disabled:opacity-50" onClick={loadData} disabled={loading || !selectedEndpoint}>
               {loading ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
                 <RefreshCw className="h-4 w-4" />
               )}
-            </Button>
+            </button>
           </div>
         </div>
-      </CardHeader>
-      <CardContent>
-        {error && (
-          <Alert variant="destructive" className="mb-4">
-            <AlertCircle className="h-4 w-4" />
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
-        )}
+      </div>
+      <div className="p-4">
+        {error && (<div className="mb-4 p-3 bg-red-50 border border-red-200 rounded text-sm text-red-800 flex items-center gap-2"><AlertCircle className="h-4 w-4" /> {error}</div>)}
 
         {loading && (
           <div className="flex items-center justify-center py-8">
@@ -186,7 +173,7 @@ export const DynamicResourceList: React.FC<DynamicResourceListProps> = ({
             Showing {data.length} items
           </div>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 };

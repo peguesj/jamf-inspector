@@ -23,7 +23,7 @@ const DevicesController: React.FC = () => {
     }
     
     setLoading(true);
-    fetchDevices(auth)
+  fetchDevices()
       .then((data: JamfComputer[]) => {
         setDevices(data);
         setError(null);

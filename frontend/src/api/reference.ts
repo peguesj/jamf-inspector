@@ -1,6 +1,6 @@
 // Fetch API reference from backend
 // DRTW: Uses backend /api/reference endpoint, strictly typed
-import { JamfApiCollection } from '../types/jamfApiCollection';
+import { JamfApiCollection } from '../../../types/jamfApiCollection';
 
 export async function fetchApiReference(): Promise<JamfApiCollection | null> {
   try {

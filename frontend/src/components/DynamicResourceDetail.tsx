@@ -1,9 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useSchemaDiscovery } from '../hooks/useSchemaDiscovery';
-import { Card, CardContent, CardHeader, CardTitle } from './ui/card';
-import { Button } from './ui/button';
+// Replacing missing UI library with basic HTML elements
 import { Loader2, ArrowLeft, Edit, Save, X } from 'lucide-react';
-import { Alert, AlertDescription } from './ui/alert';
+// Inline alert styles
 
 interface DynamicResourceDetailProps {
   category: string;
@@ -190,76 +189,52 @@ export const DynamicResourceDetail: React.FC<DynamicResourceDetailProps> = ({
 
   if (loading) {
     return (
-      <Card>
-        <CardContent className="flex items-center justify-center py-12">
-          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-        </CardContent>
-      </Card>
+      <div className="border rounded p-6 flex items-center justify-center">
+        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+      </div>
     );
   }
 
   return (
-    <Card>
-      <CardHeader>
+    <div className="border rounded">
+      <div className="p-4 border-b">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             {onBack && (
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={onBack}
-              >
+              <button className="px-2 py-1 rounded hover:bg-muted/50" onClick={onBack}>
                 <ArrowLeft className="h-4 w-4" />
-              </Button>
+              </button>
             )}
-            <CardTitle>
+            <div className="font-semibold">
               {data?.name || data?.title || data?.displayName || `Resource ${resourceId}`}
-            </CardTitle>
+            </div>
           </div>
           <div className="flex items-center gap-2">
             {!editing ? (
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => setEditing(true)}
-              >
+              <button className="px-2 py-1 border rounded" onClick={() => setEditing(true)}>
                 <Edit className="h-4 w-4 mr-1" />
                 Edit
-              </Button>
+              </button>
             ) : (
               <>
-                <Button
-                  size="sm"
-                  variant="default"
-                  onClick={handleSave}
-                  disabled={loading}
-                >
+                <button className="px-2 py-1 rounded bg-blue-600 text-white disabled:opacity-50" onClick={handleSave} disabled={loading}>
                   <Save className="h-4 w-4 mr-1" />
                   Save
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => {
+                </button>
+                <button className="px-2 py-1 border rounded" onClick={() => {
                     setEditing(false);
                     setEditedData(data);
-                  }}
-                  disabled={loading}
-                >
+                  }} disabled={loading}>
                   <X className="h-4 w-4 mr-1" />
                   Cancel
-                </Button>
+                </button>
               </>
             )}
           </div>
         </div>
-      </CardHeader>
-      <CardContent>
-        {error && (
-          <Alert variant="destructive" className="mb-4">
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
-        )}
+      </div>
+      <div className="p-4">
+        {error && (<div className="mb-4 p-3 bg-red-50 border border-red-200 rounded text-sm text-red-800">{error}</div>)}
 
         {data && (
           <div className="space-y-1">
@@ -274,7 +249,7 @@ export const DynamicResourceDetail: React.FC<DynamicResourceDetailProps> = ({
             No data available
           </div>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 };

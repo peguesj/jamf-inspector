@@ -95,3 +95,6 @@ export const useJamf = () => {
   }
   return context;
 };
+
+// Alias for compatibility
+export const useJamfConnection = useJamf;

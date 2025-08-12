@@ -17,7 +17,7 @@ const PoliciesController: React.FC = () => {
   React.useEffect(() => {
     if (!auth) return;
     setLoading(true);
-    fetchPolicies(auth)
+  fetchPolicies()
       .then((data: JamfPolicy[]) => {
         setPolicies(data);
         setError(null);
