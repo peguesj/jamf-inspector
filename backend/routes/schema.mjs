@@ -66,7 +66,7 @@ router.post('/discover', async (req, res) => {
     res.json(response);
   } catch (error) {
     logger.error(LogScope.JAMF, 'Schema discovery endpoint failed', { 
-      error: (error as Error).message 
+      error: error.message 
     });
     res.status(500).json({ 
       error: 'Failed to discover schemas' 
@@ -122,7 +122,7 @@ router.get('/category/:apiType/:category', async (req, res) => {
     });
   } catch (error) {
     logger.error(LogScope.JAMF, 'Category endpoints fetch failed', { 
-      error: (error as Error).message 
+      error: error.message 
     });
     res.status(500).json({ 
       error: 'Failed to fetch category endpoints' 
@@ -161,7 +161,7 @@ router.get('/categories', async (req, res) => {
     res.json(categories);
   } catch (error) {
     logger.error(LogScope.JAMF, 'Categories fetch failed', { 
-      error: (error as Error).message 
+      error: error.message 
     });
     res.status(500).json({ 
       error: 'Failed to fetch categories' 
@@ -176,7 +176,7 @@ router.post('/cache/clear', (req, res) => {
     res.json({ success: true, message: 'Schema cache cleared' });
   } catch (error) {
     logger.error(LogScope.JAMF, 'Cache clear failed', { 
-      error: (error as Error).message 
+      error: error.message 
     });
     res.status(500).json({ 
       error: 'Failed to clear cache' 

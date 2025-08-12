@@ -6,9 +6,9 @@
   "type": "module",
   "main": "frontend/src/main.tsx",
   "scripts": {
-    "dev": "lsof -i :3001 -sTCP:LISTEN | grep LISTEN && kill $(lsof -t -i :3001) || true; concurrently \"npx tsx backend\" \"vite --host --mode development\" -names \"backend,frontend\" --prefix-colors \"blue,green\"",
+    "dev": "lsof -i :3001 -sTCP:LISTEN | grep LISTEN && kill $(lsof -t -i :3001) || true; concurrently \"npx tsx backend/index.mts\" \"cd frontend && vite --host --mode development\" -names \"backend,frontend\" --prefix-colors \"blue,green\"",
     "dev:backend": "npx tsx backend/index.mts",
-    "dev:frontend": "vite --host --mode development",
+    "dev:frontend": "cd frontend && vite --host --mode development",
     "kill:backend": "lsof -t -i :3001 | xargs kill -9 2>/dev/null || true",
     "kill:all": "lsof -t -i :3001 | xargs kill -9 2>/dev/null || true; lsof -t -i :5173 | xargs kill -9 2>/dev/null || true",
     "build:dev": "npx tsc --project tsconfig.json && cd frontend; npm i && vite build --mode development",

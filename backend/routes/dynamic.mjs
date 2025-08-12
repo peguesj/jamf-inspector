@@ -45,7 +45,7 @@ router.post('/execute', async (req, res) => {
     
   } catch (error) {
     logger.error(LogScope.JAMF, 'Dynamic proxy execution failed', {
-      error: (error as Error).message
+      error: error.message
     });
     res.status(500).json({
       error: 'Failed to execute request'
@@ -59,14 +59,14 @@ router.get('/endpoints', async (req, res) => {
     const { apiType } = req.query;
     
     const endpoints = await dynamicProxy.getAvailableEndpoints(
-      apiType as 'pro' | 'classic' | undefined
+      apiType
     );
     
     res.json(endpoints);
     
   } catch (error) {
     logger.error(LogScope.JAMF, 'Failed to get endpoints', {
-      error: (error as Error).message
+      error: error.message
     });
     res.status(500).json({
       error: 'Failed to retrieve endpoints'
@@ -81,7 +81,7 @@ router.post('/validate', async (req, res) => {
     res.json(validation);
   } catch (error) {
     logger.error(LogScope.JAMF, 'Validation failed', {
-      error: (error as Error).message
+      error: error.message
     });
     res.status(500).json({
       error: 'Failed to validate request'
