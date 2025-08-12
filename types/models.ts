@@ -17,6 +17,9 @@ export interface JamfConfig {
   serverName?: string;
   version?: string;
   lastUpdated?: string;
+  username?: string;
+  password?: string;
+  timeout?: number;
 }
 
 /**

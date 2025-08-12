@@ -19,6 +19,17 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     sourcemap: true,
+    chunkSizeWarningLimit: 1000,
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          vendor: ['react', 'react-dom', 'react-router-dom'],
+          ui: ['@heroui/react', '@heroicons/react'],
+          query: ['@tanstack/react-query'],
+          icons: ['react-icons'],
+        },
+      },
+    },
   },
   resolve: {
     alias: {

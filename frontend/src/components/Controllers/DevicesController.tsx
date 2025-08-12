@@ -1,6 +1,8 @@
 import React from 'react';
 import type { JamfComputer } from '../../../../types/models';
 import { fetchDevices } from '../../api/devices';
+import { useAuth } from '../../context/AuthContext';
+
 /**
  * DevicesController - Jamf Inspector Devices CRUD controller
  * @see /docs/PLANNING.md
@@ -8,13 +10,20 @@ import { fetchDevices } from '../../api/devices';
  * @see $DRTW principle
  */
 const DevicesController: React.FC = () => {
+  const { auth, isAuthenticated } = useAuth();
   const [devices, setDevices] = React.useState<JamfComputer[]>([]);
   const [loading, setLoading] = React.useState<boolean>(true);
   const [error, setError] = React.useState<string | null>(null);
 
   React.useEffect(() => {
+    if (!isAuthenticated || !auth) {
+      setError('Not authenticated');
+      setLoading(false);
+      return;
+    }
+    
     setLoading(true);
-    fetchDevices()
+    fetchDevices(auth)
       .then((data: JamfComputer[]) => {
         setDevices(data);
         setError(null);
@@ -23,38 +32,26 @@ const DevicesController: React.FC = () => {
         setError(err.message);
       })
       .finally(() => setLoading(false));
-  }, []);
+  }, [auth, isAuthenticated]);
 
   return (
     <div className="p-6">
       <h2 className="text-2xl font-bold mb-4">Devices</h2>
-      {loading && <div>Loading devices...</div>}
-      {error && <div className="text-red-600">Error: {error}</div>}
+      {loading && <p>Loading...</p>}
+      {error && <p className="text-red-500">Error: {error}</p>}
       {!loading && !error && (
-        <table className="min-w-full bg-white border border-gray-200 rounded shadow">
-          <thead>
-            <tr>
-              <th className="px-4 py-2 border-b">Name</th>
-              <th className="px-4 py-2 border-b">Serial Number</th>
-              <th className="px-4 py-2 border-b">Asset Tag</th>
-              <th className="px-4 py-2 border-b">MAC Address</th>
-              <th className="px-4 py-2 border-b">Last Contact</th>
-            </tr>
-          </thead>
-          <tbody>
-            {devices.map((device) => (
-              <tr key={device.id}>
-                <td className="px-4 py-2 border-b">{device.name}</td>
-                <td className="px-4 py-2 border-b">{device.serial_number}</td>
-                <td className="px-4 py-2 border-b">{device.asset_tag ?? '-'}</td>
-                <td className="px-4 py-2 border-b">{device.mac_address ?? '-'}</td>
-                <td className="px-4 py-2 border-b">{device.last_contact_time ?? '-'}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="grid gap-4">
+          {devices.map((device) => (
+            <div key={device.id} className="border p-4 rounded">
+              <h3 className="font-semibold">{device.name}</h3>
+              <p>Serial: {device.serial_number}</p>
+              <p>Asset Tag: {device.asset_tag || 'N/A'}</p>
+            </div>
+          ))}
+        </div>
       )}
     </div>
   );
 };
+
 export default DevicesController;

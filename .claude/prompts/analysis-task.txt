@@ -1,0 +1,9 @@
+Analyze and fix Jamf Inspector project:
+
+1. Debug build failures - fix TypeScript errors
+2. Fix test connection issues with backend
+3. Analyze codebase structure (root, frontend, backend)
+4. Study docs folder and PLANNING.md
+5. Update outdated API documentation
+6. Research UX standards for dashboards
+7. Propose frontend improvements

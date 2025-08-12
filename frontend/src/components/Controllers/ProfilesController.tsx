@@ -1,5 +1,6 @@
 import React from 'react';
 import type { JamfProfile } from '../../../../types/models';
+import { useAuth } from '../../context/AuthContext';
 import { fetchProfiles } from '../../api/profiles';
 /**
  * ProfilesController - Jamf Inspector Profiles CRUD controller
@@ -8,13 +9,15 @@ import { fetchProfiles } from '../../api/profiles';
  * @see $DRTW principle
  */
 const ProfilesController: React.FC = () => {
+  const { auth, isAuthenticated } = useAuth();
   const [profiles, setProfiles] = React.useState<JamfProfile[]>([]);
   const [loading, setLoading] = React.useState<boolean>(true);
   const [error, setError] = React.useState<string | null>(null);
 
   React.useEffect(() => {
+    if (!auth) return;
     setLoading(true);
-    fetchProfiles()
+    fetchProfiles(auth)
       .then((data: JamfProfile[]) => {
         setProfiles(data);
         setError(null);

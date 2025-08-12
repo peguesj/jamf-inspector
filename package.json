@@ -7,7 +7,13 @@
   "main": "frontend/src/main.tsx",
   "scripts": {
     "dev": "lsof -i :3001 -sTCP:LISTEN | grep LISTEN && kill $(lsof -t -i :3001) || true; concurrently \"npx tsx backend\" \"vite --host --mode development\" -names \"backend,frontend\" --prefix-colors \"blue,green\"",
-    "build:dev": "npx tsc --project tsconfig.json && cd frontend; npm i && vite build --mode development"
+    "dev:backend": "npx tsx backend/index.mts",
+    "dev:frontend": "vite --host --mode development",
+    "kill:backend": "lsof -t -i :3001 | xargs kill -9 2>/dev/null || true",
+    "kill:all": "lsof -t -i :3001 | xargs kill -9 2>/dev/null || true; lsof -t -i :5173 | xargs kill -9 2>/dev/null || true",
+    "build:dev": "npx tsc --project tsconfig.json && cd frontend; npm i && vite build --mode development",
+    "test": "vitest",
+    "test:coverage": "vitest --coverage"
   },
   "vitest": {
     "setupFiles": "./frontend/vitest.setup.ts",
@@ -37,6 +43,7 @@
     "cors": "^2.8.5",
     "cross-env": "^10.0.0",
     "dockview": "^4.5.0",
+    "dotenv": "^17.2.1",
     "express": "^4.19.2",
     "framer-motion": "^12.23.12",
     "js-base64": "^3.7.7",

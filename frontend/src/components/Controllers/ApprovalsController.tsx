@@ -1,5 +1,6 @@
 import React from 'react';
 import type { JamfApproval } from '../../../../types/models';
+import { useAuth } from '../../context/AuthContext';
 import { fetchApprovals } from '../../api/approvals';
 /**
  * ApprovalsController - Jamf Inspector Approvals CRUD controller
@@ -8,13 +9,20 @@ import { fetchApprovals } from '../../api/approvals';
  * @see $DRTW principle
  */
 const ApprovalsController: React.FC = () => {
+  const { auth, isAuthenticated } = useAuth();
   const [approvals, setApprovals] = React.useState<JamfApproval[]>([]);
   const [loading, setLoading] = React.useState<boolean>(true);
   const [error, setError] = React.useState<string | null>(null);
 
   React.useEffect(() => {
+    if (!isAuthenticated || !auth) {
+      setError('Not authenticated');
+      setLoading(false);
+      return;
+    }
+    
     setLoading(true);
-    fetchApprovals()
+    fetchApprovals(auth)
       .then((data: JamfApproval[]) => {
         setApprovals(data);
         setError(null);
@@ -23,7 +31,7 @@ const ApprovalsController: React.FC = () => {
         setError(err.message);
       })
       .finally(() => setLoading(false));
-  }, []);
+  }, [auth, isAuthenticated]);
 
   return (
     <div className="p-6">

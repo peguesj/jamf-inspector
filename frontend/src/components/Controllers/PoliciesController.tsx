@@ -1,5 +1,6 @@
 import React from 'react';
 import type { JamfPolicy } from '../../../../types/models';
+import { useAuth } from '../../context/AuthContext';
 import { fetchPolicies } from '../../api/policies';
 /**
  * PoliciesController - Jamf Inspector Policies CRUD controller
@@ -8,13 +9,15 @@ import { fetchPolicies } from '../../api/policies';
  * @see $DRTW principle
  */
 const PoliciesController: React.FC = () => {
+  const { auth, isAuthenticated } = useAuth();
   const [policies, setPolicies] = React.useState<JamfPolicy[]>([]);
   const [loading, setLoading] = React.useState<boolean>(true);
   const [error, setError] = React.useState<string | null>(null);
 
   React.useEffect(() => {
+    if (!auth) return;
     setLoading(true);
-    fetchPolicies()
+    fetchPolicies(auth)
       .then((data: JamfPolicy[]) => {
         setPolicies(data);
         setError(null);

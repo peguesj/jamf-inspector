@@ -1,5 +1,6 @@
 import React from 'react';
 import type { JamfGroup } from '../../../../types/models';
+import { useAuth } from '../../context/AuthContext';
 import { fetchGroups } from '../../api/groups';
 /**
  * GroupsController - Jamf Inspector Groups CRUD controller
@@ -8,13 +9,20 @@ import { fetchGroups } from '../../api/groups';
  * @see $DRTW principle
  */
 const GroupsController: React.FC = () => {
+  const { auth, isAuthenticated } = useAuth();
   const [groups, setGroups] = React.useState<JamfGroup[]>([]);
   const [loading, setLoading] = React.useState<boolean>(true);
   const [error, setError] = React.useState<string | null>(null);
 
   React.useEffect(() => {
+    if (!isAuthenticated || !auth) {
+      setError('Not authenticated');
+      setLoading(false);
+      return;
+    }
+    
     setLoading(true);
-    fetchGroups()
+    fetchGroups(auth)
       .then((data: JamfGroup[]) => {
         setGroups(data);
         setError(null);
@@ -23,7 +31,7 @@ const GroupsController: React.FC = () => {
         setError(err.message);
       })
       .finally(() => setLoading(false));
-  }, []);
+  }, [auth, isAuthenticated]);
 
   return (
     <div className="p-6">

@@ -1,5 +1,6 @@
 import React from 'react';
 import type { JamfFeedback } from '../../../../types/models';
+import { useAuth } from '../../context/AuthContext';
 import { fetchFeedback } from '../../api/feedback';
 /**
  * FeedbackController - Jamf Inspector Feedback CRUD controller
@@ -8,13 +9,20 @@ import { fetchFeedback } from '../../api/feedback';
  * @see $DRTW principle
  */
 const FeedbackController: React.FC = () => {
+  const { auth, isAuthenticated } = useAuth();
   const [feedback, setFeedback] = React.useState<JamfFeedback[]>([]);
   const [loading, setLoading] = React.useState<boolean>(true);
   const [error, setError] = React.useState<string | null>(null);
 
   React.useEffect(() => {
+    if (!isAuthenticated || !auth) {
+      setError('Not authenticated');
+      setLoading(false);
+      return;
+    }
+    
     setLoading(true);
-    fetchFeedback()
+    fetchFeedback(auth)
       .then((data: JamfFeedback[]) => {
         setFeedback(data);
         setError(null);
@@ -23,7 +31,7 @@ const FeedbackController: React.FC = () => {
         setError(err.message);
       })
       .finally(() => setLoading(false));
-  }, []);
+  }, [auth, isAuthenticated]);
 
   return (
     <div className="p-6">

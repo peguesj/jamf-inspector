@@ -1,5 +1,6 @@
 import React from 'react';
 import type { JamfUser } from '../../../../types/models';
+import { useAuth } from '../../context/AuthContext';
 import { fetchUsers } from '../../api/users';
 /**
  * UsersController - Jamf Inspector Users CRUD controller
@@ -8,13 +9,15 @@ import { fetchUsers } from '../../api/users';
  * @see $DRTW principle
  */
 const UsersController: React.FC = () => {
+  const { auth, isAuthenticated } = useAuth();
   const [users, setUsers] = React.useState<JamfUser[]>([]);
   const [loading, setLoading] = React.useState<boolean>(true);
   const [error, setError] = React.useState<string | null>(null);
 
   React.useEffect(() => {
+    if (!auth) return;
     setLoading(true);
-    fetchUsers()
+    fetchUsers(auth)
       .then((data: JamfUser[]) => {
         setUsers(data);
         setError(null);
