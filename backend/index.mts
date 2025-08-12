@@ -79,6 +79,63 @@ app.get('/api/config', (req: Request, res: Response) => {
   }
 });
 
+// Save Jamf config endpoint
+app.post('/api/config/jamf', (req: Request, res: Response) => {
+  try {
+    const { serverUrl, username, password, host, port, version, apis } = req.body;
+    
+    logger.info(LogScope.JAMF, 'Saving Jamf configuration', { serverUrl, username, host, port });
+    
+    // Update the in-memory config
+    config.jamf = {
+      apiUrl: serverUrl,
+      username,
+      password,
+      serverName: host,
+      version: version || '',
+      lastUpdated: new Date().toISOString(),
+      timeout: 30000
+    };
+    
+    // Write to config file
+    const configPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../config/jamf-inspector.config.json');
+    
+    try {
+      // Ensure directory exists
+      const dir = path.dirname(configPath);
+      if (!fs.existsSync(dir)) {
+        fs.mkdirSync(dir, { recursive: true });
+      }
+      
+      // Write the config file
+      fs.writeFileSync(configPath, JSON.stringify(config, null, 2), 'utf-8');
+      logger.info(LogScope.JAMF, 'Jamf configuration saved to file', { path: configPath });
+    } catch (writeError) {
+      logger.warn(LogScope.JAMF, 'Could not write to config file, config saved in memory only', { 
+        error: (writeError as Error).message 
+      });
+    }
+    
+    // Store in API orchestrator for reference
+    if (apis) {
+      apiOrchestrator.addConfiguration(serverUrl, {
+        endpoints: [],
+        schemas: null,
+        tokenInfo: { username, expiresEpoch: Date.now() + 3600000 }
+      });
+    }
+    
+    res.json({ 
+      success: true, 
+      message: 'Jamf configuration saved successfully',
+      config: config.jamf
+    });
+  } catch (error) {
+    logger.error(LogScope.JAMF, 'Failed to save Jamf configuration', { error: (error as Error).message });
+    res.status(500).json({ error: 'Failed to save configuration' });
+  }
+});
+
 // Mount modular routes
 app.use('/api', apiRoutes);
 app.use('/api/proxy', proxyRoutes);
@@ -300,10 +357,8 @@ app.get('/api/logs', (req: Request, res: Response) => {
     if (since) filters.since = new Date(since as string);
     if (limit) filters.limit = parseInt(limit as string);
     
-    const logs = logger.getLogs(filters);
-    const stats = logger.getStats();
-    
-    res.json({ logs, stats });
+    // For now, return empty logs until we implement proper log storage
+    res.json({ logs: [], stats: { total: 0, errors: 0, warnings: 0 } });
   } catch (error) {
     logger.error(LogScope.SYSTEM, 'Failed to retrieve logs', { error: (error as Error).message });
     res.status(500).json({ error: 'Failed to retrieve logs' });

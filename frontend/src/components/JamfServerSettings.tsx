@@ -30,6 +30,7 @@ const JamfServerSettings: React.FC = () => {
   const [username, setUsername] = useState(() => localStorage.getItem('jamfUsername') || defaultUsername);
   const [password, setPassword] = useState(() => localStorage.getItem('jamfPassword') || defaultPassword);
   const [testing, setTesting] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [connectionResult, setConnectionResult] = useState<JamfServerConnectionTest | null>(null);
   const [showEndpointCheck, setShowEndpointCheck] = useState(false);
   const [customApiRef, setCustomApiRef] = useState('');
@@ -70,14 +71,6 @@ const JamfServerSettings: React.FC = () => {
       
       const result: JamfServerConnectionTest = await res.json();
       setConnectionResult(result);
-      
-      // Save successful connection details
-      if (result.success) {
-        localStorage.setItem('jamfHost', host);
-        localStorage.setItem('jamfPort', port);
-        localStorage.setItem('jamfUsername', username);
-        localStorage.setItem('jamfPassword', password);
-      }
     } catch (err) {
       setConnectionResult({
         success: false,
@@ -88,6 +81,47 @@ const JamfServerSettings: React.FC = () => {
     }
     setTesting(false);
     setShowDropdown(false);
+  };
+
+  const saveConnection = async () => {
+    if (!connectionResult?.success) {
+      alert('Please test the connection first and ensure it succeeds before saving.');
+      return;
+    }
+
+    setSaving(true);
+    const serverUrl = `https://${host}:${port}`;
+    
+    try {
+      const res = await fetch('/api/config/jamf', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          serverUrl,
+          username,
+          password,
+          host,
+          port,
+          version: connectionResult.version,
+          apis: connectionResult.apis,
+        }),
+      });
+      
+      if (!res.ok) throw new Error(`Failed to save: ${res.status} ${res.statusText}`);
+      
+      // Save to localStorage as backup
+      localStorage.setItem('jamfHost', host);
+      localStorage.setItem('jamfPort', port);
+      localStorage.setItem('jamfUsername', username);
+      localStorage.setItem('jamfPassword', password);
+      localStorage.setItem('jamfConnectionActive', 'true');
+      
+      // Trigger a page reload to update the entire app with new connection
+      window.location.reload();
+    } catch (err) {
+      alert(`Failed to save connection: ${err instanceof Error ? err.message : 'Unknown error'}`);
+    }
+    setSaving(false);
   };
 
   const testCustomEndpoints = async () => {
@@ -182,37 +216,48 @@ const JamfServerSettings: React.FC = () => {
         </div>
       </div>
       
-      <div className="flex items-center gap-0">
-        <Button 
-          color="primary"
-          isLoading={testing}
-          onClick={() => testConnection(false)}
-          className="rounded-r-none"
-        >
-          Test Connection
-        </Button>
+      <div className="flex items-center gap-2">
+        <div className="flex items-center gap-0">
+          <Button 
+            color="primary"
+            isLoading={testing}
+            onPress={() => testConnection(false)}
+            className="rounded-r-none"
+          >
+            Test
+          </Button>
+          
+          <Dropdown>
+            <DropdownTrigger>
+              <Button
+                isIconOnly
+                color="primary"
+                variant="solid"
+                className="rounded-l-none border-l border-primary-600 min-w-8 w-8"
+                isDisabled={testing}
+              >
+                <ChevronDown className="w-4 h-4" />
+              </Button>
+            </DropdownTrigger>
+            <DropdownMenu>
+              <DropdownItem
+                key="debug"
+                onPress={() => testConnection(true)}
+              >
+                with Debug Logging
+              </DropdownItem>
+            </DropdownMenu>
+          </Dropdown>
+        </div>
         
-        <Dropdown>
-          <DropdownTrigger>
-            <Button
-              isIconOnly
-              color="primary"
-              variant="solid"
-              className="rounded-l-none border-l border-primary-600 min-w-8 w-8"
-              isDisabled={testing}
-            >
-              <ChevronDown className="w-4 h-4" />
-            </Button>
-          </DropdownTrigger>
-          <DropdownMenu>
-            <DropdownItem
-              key="debug"
-              onClick={() => testConnection(true)}
-            >
-              with Debug Logging
-            </DropdownItem>
-          </DropdownMenu>
-        </Dropdown>
+        <Button
+          color="success"
+          isLoading={saving}
+          onPress={saveConnection}
+          isDisabled={!connectionResult?.success}
+        >
+          Save
+        </Button>
       </div>
 
       {connectionResult && (

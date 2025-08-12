@@ -7,6 +7,7 @@ import App from './App';
 import { BrowserRouter } from 'react-router-dom';
 import { loadConfig } from './config';
 import { AuthProvider } from './context/AuthContext';
+import { JamfProvider } from './context/JamfContext';
 
 const JamfInspectorRoot: React.FC = () => {
   const [config, setConfig] = useState<any>(null);
@@ -38,9 +39,11 @@ const JamfInspectorRoot: React.FC = () => {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <AuthProvider>
-          <BrowserRouter>
-            <App />
-          </BrowserRouter>
+          <JamfProvider>
+            <BrowserRouter>
+              <App />
+            </BrowserRouter>
+          </JamfProvider>
         </AuthProvider>
       </ThemeProvider>
     </QueryClientProvider>

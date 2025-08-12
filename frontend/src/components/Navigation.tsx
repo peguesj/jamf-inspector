@@ -11,7 +11,7 @@ import {
   Cog6ToothIcon 
 } from '@heroicons/react/24/outline';
 import { Link, useLocation } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { useJamf } from '../context/JamfContext';
 
 /**
  * Navigation - Main sidebar navigation for Jamf Inspector dashboard
@@ -48,9 +48,16 @@ interface NavigationProps {
   lastUpdated?: string;
 }
 
-const Navigation: React.FC<NavigationProps> = ({ isCollapsed = false, server = 'Jamf Pro', version = 'v?.?', lastUpdated = 'N/A' }) => {
+const Navigation: React.FC<NavigationProps> = ({ isCollapsed = false }) => {
   const location = useLocation();
-  const { auth } = useAuth();
+  const { connection } = useJamf();
+  
+  // Use Jamf connection info if available, otherwise use defaults
+  const server = connection.isConnected && connection.host ? connection.host : 'No Server Connected';
+  const version = connection.isConnected && connection.version ? connection.version : 'N/A';
+  const lastUpdated = connection.isConnected && connection.lastUpdated 
+    ? new Date(connection.lastUpdated).toLocaleDateString() 
+    : 'N/A';
   
   return (
     <nav className={`bg-blue-950 text-white min-h-screen flex flex-col py-6 px-2 shadow-lg transition-all duration-300 ${
@@ -63,21 +70,24 @@ const Navigation: React.FC<NavigationProps> = ({ isCollapsed = false, server = '
           <div className="text-xs text-blue-300 mt-1">
             <div>Version: {version}</div>
             <div>Updated: {lastUpdated}</div>
-          {auth ? (
+          {connection.isConnected ? (
             <>
               <div className="mt-2 pt-2 border-t border-blue-800">
                 <div className="flex items-center gap-2">
-                  <div className="w-2 h-2 bg-green-400 rounded-full"></div>
+                  <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
                   <span>Connected</span>
                 </div>
-                <div className="text-xs opacity-75 mt-1">{auth.username || 'API User'}</div>
+                <div className="text-xs opacity-75 mt-1">{connection.username || 'API User'}</div>
               </div>
             </>
           ) : (
             <>
-              <div className="flex items-center gap-2">
-                <div className="w-2 h-2 bg-red-400 rounded-full"></div>
-                <span>Not Connected</span>
+              <div className="mt-2 pt-2 border-t border-blue-800">
+                <div className="flex items-center gap-2">
+                  <div className="w-2 h-2 bg-yellow-400 rounded-full"></div>
+                  <span>Not Connected</span>
+                </div>
+                <div className="text-xs opacity-75 mt-1">Configure in Settings</div>
               </div>
             </>
           )}

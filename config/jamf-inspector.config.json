@@ -1,9 +1,31 @@
 {
+  "jamf": {
+    "apiUrl": "https://mdm.19parkinc.com:8443",
+    "username": "jeremiah",
+    "password": "J3r3miah$9000!",
+    "serverName": "mdm.19parkinc.com",
+    "version": "Unknown",
+    "lastUpdated": "2025-08-12T21:34:40.376Z",
+    "timeout": 30000
+  },
+  "llm": {
+    "provider": "OpenAI",
+    "model": "gpt-4o",
+    "apiKey": "",
+    "apiUrl": "",
+    "rateLimit": 60,
+    "tokenLimit": 4096,
+    "timeout": 30000
+  },
+  "notifications": {
+    "enabled": false,
+    "webhook": ""
+  },
+  "ui": {
+    "defaultTheme": "system",
+    "enableAccessibility": true
+  },
   "backendApiUrl": "http://localhost:3001/api",
   "frontendBaseUrl": "http://localhost:5173",
-  "jamfApiUrl": "https://jamf.example.com/JSSResource",
-  "jamfApiKey": "<your-jamf-api-key>",
-  "defaultTheme": "system",
-  "enableNotifications": true,
-  "configFileLocation": "./config/jamf-inspector.config.json"
+  "configFileLocation": "/Users/jeremiah/tools/jamf-inspector/config/jamf-inspector.config.json"
 }
