@@ -136,7 +136,7 @@ app.post('/api/jamf/test-connection', async (req, res) => {
     };
 
     // Step 1: Get Bearer token using correct endpoint
-    const authUrl = `${serverUrl}/api/auth/tokens`;
+    const authUrl = `${serverUrl}/api/v1/auth/token`;
     const authResponse = await fetch(authUrl, {
       method: 'POST',
       headers: {
@@ -159,7 +159,7 @@ app.post('/api/jamf/test-connection', async (req, res) => {
     const bearerToken = authData.token;
 
     // Step 2: Test token with current user endpoint
-    const testUrl = `${serverUrl}/api/auth/current`;
+    const testUrl = `${serverUrl}/api/v1/auth`;
     const testResponse = await fetch(testUrl, {
       headers: {
         'Authorization': `Bearer ${bearerToken}`,
@@ -218,7 +218,7 @@ app.post('/api/jamf/test-connection', async (req, res) => {
 
     // Step 5: Cleanup - invalidate token
     try {
-      await fetch(`${serverUrl}/api/auth/invalidate-token`, {
+      await fetch(`${serverUrl}/api/v1/auth/invalidate-token`, {
         method: 'POST',
         headers: { 'Authorization': `Bearer ${bearerToken}` },
       });
